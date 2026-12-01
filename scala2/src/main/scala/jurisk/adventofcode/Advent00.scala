@@ -40,7 +40,7 @@ object Advent00 {
     parse(readFileText(fileName))
 
   def fileName(suffix: String): String =
-    s"2025/00$suffix.txt"
+    s"2026/00$suffix.txt"
 
   def main(args: Array[String]): Unit = {
     val realData: Input = parseFile(fileName(""))

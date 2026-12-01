@@ -10,6 +10,12 @@ echo "🧹 Running housekeeping tasks..."
 echo "📝 Running scalafmt..."
 sbt scalafmtAll
 
+echo "🔧 Running compile..."
+sbt compile
+
+echo "🔨 Running compile (generates SemanticDB for scalafix)..."
+sbt Test/compile
+
 echo "🔧 Running scalafix..."
 sbt scalafixAll
 
