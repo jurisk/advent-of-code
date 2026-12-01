@@ -13,7 +13,7 @@ object Advent01 {
 
   private def calculate(data: Input, signum: Int): Int =
     data.counts.toSeq
-      .sortBy { case (_, v) => signum * v }
+      .sortBy { case (k, v) => (signum * v, k) }
       .take(3)
       .map { case (k, _) => k }
       .product
