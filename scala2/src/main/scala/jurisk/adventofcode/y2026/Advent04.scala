@@ -2,39 +2,90 @@ package jurisk.adventofcode.y2026
 
 import cats.implicits._
 import jurisk.utils.CollectionOps.IterableOps
+import jurisk.utils.CollectionOps.OptionOps
 import jurisk.utils.FileInput._
 import jurisk.utils.Parsing.StringOps
 import org.scalatest.matchers.should.Matchers._
 
+import scala.annotation.tailrec
+
 object Advent04 {
-  type Input = List[Command]
-  type N     = Long
+  sealed trait Color
 
-  sealed trait Command extends Product with Serializable
-  object Command {
-    case object Noop                      extends Command
-    final case class Something(
-      values: List[N]
-    ) extends Command
-    final case class Other(value: String) extends Command
+  private object Color {
+    private case object Red    extends Color
+    private case object Orange extends Color
+    private case object Yellow extends Color
+    private case object Green  extends Color
+    private case object Blue   extends Color
+    private case object Violet extends Color
 
-    def parse(s: String): Command =
-      s match {
-        case "noop"            => Noop
-        case s"something $rem" => Something(rem.extractLongList)
-        case s if s.nonEmpty   => Other(s)
-        case _                 => s.failedToParse
+    def parse(ch: Char): Color =
+      ch match {
+        case 'r' => Red
+        case 'o' => Orange
+        case 'y' => Yellow
+        case 'g' => Green
+        case 'b' => Blue
+        case 'v' => Violet
+        case _   => ch.toString.failedToParse
       }
   }
 
+  final case class Barcode(colors: List[Option[Color]]) {
+    private def canPrintIn(n: N): Boolean =
+      colors
+        .grouped(n)
+        .map { x =>
+          x.padTo(n, none)
+        }
+        .toList
+        .transpose
+        .map {
+          _.toSet.flatten
+        }
+        .forall(_.size <= 1)
+
+    def fewestInstructionsToPrint: N = {
+      @tailrec
+      def f(current: N): N =
+        if (current >= colors.length) {
+          colors.length
+        } else {
+          if (canPrintIn(current)) {
+            current
+          } else {
+            f(current + 1)
+          }
+        }
+
+      f(1)
+    }
+  }
+
+  private object Barcode {
+    def parse(s: String): Barcode = {
+      val colors = s.toList.map {
+        case '?' => none
+        case ch  => Color.parse(ch).some
+      }
+      Barcode(colors)
+    }
+  }
+
+  type Input = List[Barcode]
+  type N     = Int
+
   def parse(input: String): Input =
-    input.parseLines(Command.parse)
+    input.parseLines(Barcode.parse)
 
   def part1(data: Input): N =
-    0
+    data.map(_.fewestInstructionsToPrint).sum
 
-  def part2(data: Input): N =
-    0
+  def part2(data: Input): N = {
+    val barcode = Barcode(data.flatMap(_.colors))
+    barcode.fewestInstructionsToPrint
+  }
 
   def parseFile(fileName: String): Input =
     parse(readFileText(fileName))
