@@ -1,11 +1,9 @@
 package jurisk.adventofcode.y2026
 
 import cats.implicits._
-import jurisk.utils.CollectionOps.IterableOps
-import jurisk.utils.CollectionOps.OptionOps
+import cats.kernel.Monoid
 import jurisk.utils.FileInput._
 import jurisk.utils.Parsing.StringOps
-import org.scalatest.matchers.should.Matchers._
 
 import scala.annotation.tailrec
 
@@ -64,6 +62,13 @@ object Advent04 {
   }
 
   private object Barcode {
+    implicit val monoid: Monoid[Barcode] = new Monoid[Barcode] {
+      def empty: Barcode = Barcode(Nil)
+
+      def combine(a: Barcode, b: Barcode): Barcode =
+        Barcode(a.colors ++ b.colors)
+    }
+
     def parse(s: String): Barcode = {
       val colors = s.toList.map {
         case '?' => none
@@ -82,10 +87,8 @@ object Advent04 {
   def part1(data: Input): N =
     data.map(_.fewestInstructionsToPrint).sum
 
-  def part2(data: Input): N = {
-    val barcode = Barcode(data.flatMap(_.colors))
-    barcode.fewestInstructionsToPrint
-  }
+  def part2(data: Input): N =
+    data.combineAll.fewestInstructionsToPrint
 
   def parseFile(fileName: String): Input =
     parse(readFileText(fileName))
