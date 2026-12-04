@@ -30,19 +30,12 @@ object Advent04 {
       }
   }
 
-  final case class Barcode(colors: List[Option[Color]]) {
+  final case class Barcode(colors: Vector[Option[Color]]) {
     private def canPrintIn(n: N): Boolean =
-      colors
-        .grouped(n)
-        .map { x =>
-          x.padTo(n, none)
-        }
-        .toList
-        .transpose
-        .map {
-          _.toSet.flatten
-        }
-        .forall(_.size <= 1)
+      colors.zipWithIndex
+        .groupMap { case (_, i) => i % n } { case (c, _) => c }
+        .valuesIterator
+        .forall(_.flatten.distinct.size <= 1)
 
     def fewestInstructionsToPrint: N = {
       @tailrec
@@ -63,14 +56,14 @@ object Advent04 {
 
   private object Barcode {
     implicit val monoid: Monoid[Barcode] = new Monoid[Barcode] {
-      def empty: Barcode = Barcode(Nil)
+      def empty: Barcode = Barcode(Vector.empty)
 
       def combine(a: Barcode, b: Barcode): Barcode =
         Barcode(a.colors ++ b.colors)
     }
 
     def parse(s: String): Barcode = {
-      val colors = s.toList.map {
+      val colors = s.toVector.map {
         case '?' => none
         case ch  => Color.parse(ch).some
       }
