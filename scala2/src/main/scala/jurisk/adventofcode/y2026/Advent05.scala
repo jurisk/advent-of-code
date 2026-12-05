@@ -1,6 +1,7 @@
 package jurisk.adventofcode.y2026
 
 import cats.implicits._
+import jurisk.algorithms.pathfinding.Bfs
 import jurisk.utils.FileInput._
 import jurisk.utils.Parsing.StringOps
 
@@ -8,8 +9,15 @@ object Advent05 {
   type Input = List[Button]
   type N     = Int
 
+  private val MaxDisplayed: N = 9999
+
   sealed trait Button extends Product with Serializable {
-    def press(value: N): N
+    protected def compute(value: N): N
+
+    final def press(value: N): N = {
+      val result = compute(value)
+      if (result > MaxDisplayed) value else result
+    }
   }
 
   object Button {
@@ -19,29 +27,29 @@ object Advent05 {
       }
 
     final case class Append(a: N) extends Button {
-      def press(value: N): N =
+      protected def compute(value: N): N =
         if (value == 0) a else s"$value$a".toInt
     }
 
     final case class Multiply(a: N) extends Button {
-      def press(value: N): N = value * a
+      protected def compute(value: N): N = value * a
     }
 
     final case class Divide(a: N) extends Button {
-      def press(value: N): N = value / a
+      protected def compute(value: N): N = value / a
     }
 
     final case class Replace(a: N, b: N) extends Button {
-      def press(value: N): N =
+      protected def compute(value: N): N =
         value.toString.replace(a.toString, b.toString).toInt
     }
 
     case object Oct extends Button {
-      def press(value: N): N = Integer.toOctalString(value).toInt
+      protected def compute(value: N): N = Integer.toOctalString(value).toInt
     }
 
     case object Backspace extends Button {
-      def press(value: N): N = value / 10
+      protected def compute(value: N): N = value / 10
     }
 
     def parse(s: String): Button =
@@ -75,7 +83,10 @@ object Advent05 {
       .sum
 
   def part2(data: Input): N =
-    0
+    Bfs
+      .bfsReachable[N](0, value => data.map(_.press(value)))
+      .toSet
+      .sum
 
   def parseFile(fileName: String): Input =
     parse(readFileText(fileName))
