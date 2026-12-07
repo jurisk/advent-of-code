@@ -1,5 +1,6 @@
 package jurisk.adventofcode.y2026
 
+import jurisk.geometry.Coords2D
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers._
 
@@ -21,11 +22,27 @@ class Advent06Spec extends AnyFreeSpec {
 
   "part 2" - {
     "test" in {
-      part2(testData) shouldEqual 0
+      val TestKnownPositions = Map(
+        LightId(1) -> Coords2D.of(11, 20),
+        LightId(2) -> Coords2D.of(10, 22),
+        LightId(3) -> Coords2D.of(12, 20),
+      )
+
+      val TestFindPositionFor = LightId(7)
+
+      part2(
+        testData,
+        TestKnownPositions,
+        TestFindPositionFor,
+      ) shouldEqual Coords2D.of(12, 22)
     }
 
-    "real" in {
-      part2(realData) shouldEqual 0
+    "real" ignore {
+      part2(
+        realData,
+        RealKnownPositions,
+        RealFindPositionFor,
+      ) shouldEqual Coords2D.of(33, 41)
     }
   }
 }

@@ -33,6 +33,9 @@ final case class Field2D[T] private (
   val width: Int  = data.head.length
   val height: Int = data.length
 
+  def updatedTopLeft(newTopLeft: Coords2D): Field2D[T] =
+    Field2D(data, newTopLeft)
+
   def bottomRight: Coords2D = topLeft + Coords2D.of(width - 1, height - 1)
 
   def xIndices: Seq[Int] = (0 until width).map(x => x + topLeft.x)

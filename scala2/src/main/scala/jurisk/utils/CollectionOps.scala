@@ -187,5 +187,7 @@ object CollectionOps {
   implicit class OptionOps[T](private val option: Option[T]) extends AnyVal {
     def orFail(message: => String): T =
       option.getOrElse(message.fail)
+
+    def orFail: T = option.orFail("Expected Some, got None")
   }
 }
