@@ -6,14 +6,14 @@ import cats.implicits.toFunctorOps
 import jurisk.algorithms.graph.GraphAlgorithms
 import jurisk.algorithms.pathfinding.Dijkstra
 import jurisk.collections.immutable.SetOfTwo
+import jurisk.geometry.Coordinates2D
 import jurisk.geometry.Coords2D
 import jurisk.geometry.Field2D
+import jurisk.utils.CollectionOps.OptionOps
 import jurisk.utils.FileInput._
 import jurisk.utils.Parsing.StringOps
 
 import scala.annotation.tailrec
-import jurisk.geometry.Coordinates2D
-import jurisk.utils.CollectionOps.OptionOps
 
 object Advent06 {
   final case class LightId(value: Int) extends AnyVal {
@@ -205,7 +205,7 @@ object Advent06 {
     if (placed.isEmpty) {
       none
     } else if (stillRemaining.isEmpty) {
-      println(s"Placed all, actually, done")
+      println("Placed all, actually, done")
       result.map(_.orFail).some
     } else {
       arrange(graph, result, stillRemaining)
