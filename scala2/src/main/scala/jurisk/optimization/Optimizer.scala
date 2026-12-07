@@ -57,6 +57,10 @@ trait Optimizer {
   def resultToInt(result: String): Int
   def resultToLong(result: String): Long
 
+  // For results of `Real` expressions, which Z3 prints as `17537.0` or `(- 5.0)`; fails if not integral
+  def realResultToInt(result: String): Int
+  def realResultToLong(result: String): Long
+
   def debugPrint(): Unit
 
   def maximize[R <: Sort](expr: Expr[R]): Optimize.Handle[R]
@@ -218,6 +222,19 @@ private class Z3Optimizer(val context: Context, val optimize: Optimize)
       case s"(- $n)" => -n.toLong
       case other     => other.toLong
     }
+
+  private def parseRealResult(result: String): BigDecimal =
+    result.trim match {
+      case s"(- $n)" => -BigDecimal(n)
+      case s"(/ $_)" => s"Result is not integral: $result".fail
+      case other     => BigDecimal(other)
+    }
+
+  def realResultToInt(result: String): Int =
+    parseRealResult(result).toIntExact
+
+  def realResultToLong(result: String): Long =
+    parseRealResult(result).toLongExact
 
   def debugPrint(): Unit =
     println(optimize)

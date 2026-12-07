@@ -3,7 +3,11 @@ package jurisk.adventofcode.y2026
 import cats.implicits.catsSyntaxOptionId
 import cats.implicits.none
 import jurisk.adventofcode.y2026.Advent07.Name.Shovel
+import com.microsoft.z3.RealExpr
 import jurisk.geometry.Coords2D
+import jurisk.optimization.ImplicitConversions.RichArithExprIntSort
+import jurisk.optimization.ImplicitConversions.RichExpr
+import jurisk.optimization.Optimizer
 import jurisk.utils.FileInput._
 import jurisk.utils.Parsing.StringOps
 
@@ -122,7 +126,6 @@ object Advent07 {
     input: Input,
     knownLocations: Locations,
   ): Option[Coords2D] = {
-    // TODO: actually a bunch of instructions can be relevant - both Offset and Between ones
     val coords = input.flatMap { instruction =>
       instruction.determineIfPossible(name, knownLocations)
     }.toSet
@@ -173,11 +176,41 @@ object Advent07 {
   def part1(data: Input): Coords2D =
     solve(data, Map.empty, data.map(_.name).toSet, Shovel)
 
-  def part2Old(data: Input): Coords2D =
+  // It seems there just may be too much uncertainty to solve this like this...
+  def part2Failed(data: Input): Coords2D =
     solve(data, Map.empty, data.map(_.name).toSet, Name.parse("X"))
 
   def part2(data: Input): Coords2D = {
-    ???
+    implicit val optimizer: Optimizer = Optimizer.z3()
+    import optimizer._
+
+    // Note that it needs to be reals to satisfy...
+    def xVar(name: Name): RealExpr = labeledReal(s"x_$name")
+    def yVar(name: Name): RealExpr = labeledReal(s"y_$name")
+
+    data foreach {
+      case Instruction.At(name, coords)       =>
+        addConstraints(
+          xVar(name) === realConstant(coords.x),
+          yVar(name) === realConstant(coords.y),
+        )
+      case Instruction.Offset(name, delta, from) =>
+        addConstraints(
+          xVar(name) === (xVar(from) + realConstant(delta.x)),
+          yVar(name) === (yVar(from) + realConstant(delta.y)),
+        )
+      case Instruction.Between(name, a, b)    =>
+        addConstraints(
+          (realConstant(2) * xVar(name)) === (xVar(a) + xVar(b)),
+          (realConstant(2) * yVar(name)) === (yVar(a) + yVar(b)),
+        )
+    }
+
+    val target = Name.parse("X")
+    runExternal(s"x_$target", s"y_$target") match {
+      case Some(List(x, y)) => Coords2D.of(realResultToInt(x), realResultToInt(y))
+      case _                => "No solution found".fail
+    }
   }
 
   def parseFile(fileName: String): Input =

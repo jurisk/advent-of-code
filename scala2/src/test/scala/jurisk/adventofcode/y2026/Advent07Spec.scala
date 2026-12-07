@@ -22,7 +22,7 @@ class Advent07Spec extends AnyFreeSpec {
 
   "part 2" - {
     "real" in {
-      part2(realData) shouldEqual 0
+      part2(realData) shouldEqual Coords2D.of(17537, 13787)
     }
   }
 }
