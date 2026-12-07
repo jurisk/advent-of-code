@@ -1,5 +1,6 @@
 package jurisk.adventofcode.y2026
 
+import jurisk.geometry.Coords2D
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers._
 
@@ -11,19 +12,15 @@ class Advent07Spec extends AnyFreeSpec {
 
   "part 1" - {
     "test" in {
-      part1(testData) shouldEqual 0
+      part1(testData) shouldEqual Coords2D(10185, 13797)
     }
 
     "real" in {
-      part1(realData) shouldEqual 0
+      part1(realData) shouldEqual Coords2D(19959, 11185)
     }
   }
 
   "part 2" - {
-    "test" in {
-      part2(testData) shouldEqual 0
-    }
-
     "real" in {
       part2(realData) shouldEqual 0
     }
