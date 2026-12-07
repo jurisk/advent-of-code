@@ -64,10 +64,10 @@ object Advent06 {
 
   private def findCorners(graph: Graph): Set[LightId] = {
     val corners = graph
-      .filter { case (_, v) =>
-        v.size == 2
+      .filter { case (_, neighbours) =>
+        neighbours.size == 2
       }
-      .map { case (k, _) => k }
+      .map { case (light, _) => light }
       .toSet
 
     assert(corners.size == 4, s"Expected 4 corners but got $corners")
@@ -80,35 +80,34 @@ object Advent06 {
     val corners = findCorners(graph)
 
     val distancesFromAllCorners = corners.toList
-      .flatMap { c =>
-        val res = Dijkstra
-          .dijkstraAll[LightId, Int](c, v => graph(v).map(v2 => (v2, 1)))
+      .flatMap { corner =>
+        val distances = Dijkstra
+          .dijkstraAll[LightId, Int](
+            corner,
+            light => graph(light).map(neighbour => (neighbour, 1)),
+          )
           .toList
-          .map { case (k, (_, v2)) => (k, v2) }
-          .sortBy(_._1)
-        println(s"$c: ${res.size} $res")
-        res
+          .map { case (light, (_, distance)) => (light, distance) }
+          .sortBy { case (light, _) => light }
+        println(s"$corner: ${distances.size} $distances")
+        distances
       }
 
     println(distancesFromAllCorners.size)
 
-    val temp = distancesFromAllCorners
-      .groupBy { case (k, _) => k }
-      .toList
-      .map { case (k, v) =>
-        (k, v.map(_._2))
+    val distancesToCornersByLight = distancesFromAllCorners
+      .groupMap { case (light, _) => light } { case (_, distance) => distance }
+
+    println(s"$distancesToCornersByLight")
+
+    val distanceToNearestCornerByLight =
+      distancesToCornersByLight.map { case (light, distances) =>
+        light -> distances.min
       }
 
-    println(s"$temp")
-
-    val temp2 = temp
-      .map { case (k, v) =>
-        (k, v.min)
-      }
-
-    val center = temp2
-      .maxBy(_._2)
-      ._1
+    val (center, _) = distanceToNearestCornerByLight.maxBy {
+      case (_, distance) => distance
+    }
 
     println(s"Center: $center")
 
@@ -117,8 +116,8 @@ object Advent06 {
       distance =
         Dijkstra
           .dijkstraWithIdenticalCosts[LightId, Int](corner, graph, _ == center)
-          .map { case (_, v) =>
-            v
+          .map { case (_, distance) =>
+            distance
           }
     } yield distance
 
@@ -195,11 +194,11 @@ object Advent06 {
       }
     }
 
-    val placed         = newPositions.map(_._2).toSet
+    val placed         = newPositions.map { case (_, light) => light }.toSet
     val stillRemaining = remaining -- placed
 
-    val result = newPositions.foldLeft(soFar) { case (acc, (c, l)) =>
-      acc.updatedAtUnsafe(c, l.some)
+    val result = newPositions.foldLeft(soFar) { case (acc, (coords, light)) =>
+      acc.updatedAtUnsafe(coords, light.some)
     }
 
     if (placed.isEmpty) {
@@ -257,10 +256,10 @@ object Advent06 {
     @tailrec
     def f(remainingTries: List[(List[LightId], LightId)]): Coords2D =
       remainingTries match {
-        case Nil           => "Failed to find a solution".fail
-        case (hC, hN) :: t =>
-          attemptToArrangeUsingCorners(hC, hN) match {
-            case None        => f(t)
+        case Nil                                  => "Failed to find a solution".fail
+        case (cornerOrder, nwNeighbour) :: others =>
+          attemptToArrangeUsingCorners(cornerOrder, nwNeighbour) match {
+            case None        => f(others)
             case Some(found) =>
               found
                 .findCoordsByValue(findPositionFor)
