@@ -1,6 +1,7 @@
 package jurisk.adventofcode.y2026
 
 import cats.implicits.catsSyntaxOptionId
+import cats.implicits.none
 import jurisk.adventofcode.y2026.Advent07.Name.Shovel
 import jurisk.geometry.Coords2D
 import jurisk.utils.FileInput._
@@ -14,12 +15,16 @@ object Advent07 {
 
   sealed trait Name extends Product with Serializable
   object Name {
-    case object Shovel                         extends Name
+    case object Shovel                         extends Name {
+      override def toString: String = "SHOVEL"
+    }
     final case class LocationId(value: String) extends Name {
       require(
         value.nonEmpty && value.forall(c => c >= 'A' && c <= 'Z'),
         s"Name must be uppercase letters only: $value",
       )
+
+      override def toString: String = value
     }
 
     def parse(s: String): Name =
@@ -31,29 +36,70 @@ object Advent07 {
 
   sealed trait Instruction extends Product with Serializable {
     def name: Name
-    def determineIfPossible(knownLocations: Locations): Option[Coords2D]
+    def determineIfPossible(
+      forWhat: Name,
+      knownLocations: Locations,
+    ): Option[Coords2D]
   }
 
   object Instruction {
     final case class At(name: Name, coords: Coords2D)      extends Instruction {
-      def determineIfPossible(knownLocations: Locations): Option[Coords2D] =
-        coords.some
+      def determineIfPossible(
+        forWhat: Name,
+        knownLocations: Locations,
+      ): Option[Coords2D] =
+        if (forWhat == name) {
+          coords.some
+        } else {
+          none
+        }
     }
     final case class Offset(name: Name, delta: Coords2D, from: Name)
         extends Instruction {
-      def determineIfPossible(knownLocations: Locations): Option[Coords2D] =
-        knownLocations.get(from) map { found =>
-          found + delta
+      def determineIfPossible(
+        forWhat: Name,
+        knownLocations: Locations,
+      ): Option[Coords2D] =
+        if (forWhat == name) {
+          knownLocations.get(from) map { found =>
+            found + delta
+          }
+        } else if (forWhat == from) {
+          knownLocations.get(name) map { found =>
+            found - delta
+          }
+        } else {
+          none
         }
     }
+
     final case class Between(name: Name, a: Name, b: Name) extends Instruction {
-      def determineIfPossible(knownLocations: Locations): Option[Coords2D] =
-        for {
-          aCoords <- knownLocations.get(a)
-          bCoords <- knownLocations.get(b)
-          sum      = aCoords + bCoords
-          _        = assert(sum.x % 2 == 0 && sum.y % 2 == 0)
-        } yield Coords2D.of(sum.x / 2, sum.y / 2)
+      def determineIfPossible(
+        forWhat: Name,
+        knownLocations: Locations,
+      ): Option[Coords2D] =
+        if (forWhat == name) {
+          for {
+            aCoords <- knownLocations.get(a)
+            bCoords <- knownLocations.get(b)
+            sum      = aCoords + bCoords
+            _        = assert(sum.x % 2 == 0 && sum.y % 2 == 0)
+          } yield Coords2D.of(sum.x / 2, sum.y / 2)
+        } else if (forWhat == a) {
+          for {
+            bCoords <- knownLocations.get(b)
+            midCoords <- knownLocations.get(name)
+            diff = bCoords - midCoords
+          } yield midCoords - diff
+        } else if (forWhat == b) {
+          for {
+            aCoords <- knownLocations.get(a)
+            midCoords <- knownLocations.get(name)
+            diff = aCoords - midCoords
+          } yield midCoords - diff
+        } else {
+          none
+        }
     }
 
     def parse(s: String): Instruction =
@@ -75,10 +121,18 @@ object Advent07 {
     name: Name,
     input: Input,
     knownLocations: Locations,
-  ): Option[Coords2D] =
-    input.find(_.name == name).flatMap { instruction =>
-      instruction.determineIfPossible(knownLocations)
+  ): Option[Coords2D] = {
+    // TODO: actually a bunch of instructions can be relevant - both Offset and Between ones
+    val coords = input.flatMap { instruction =>
+      instruction.determineIfPossible(name, knownLocations)
+    }.toSet
+
+    coords.toList match {
+      case Nil        => none
+      case one :: Nil => one.some
+      case _          => s"Unexpected to have so many different coords: $coords".fail
     }
+  }
 
   @tailrec
   private def solve(
@@ -97,7 +151,13 @@ object Advent07 {
 
     if (newlyFound.isEmpty) {
       println(s"Known so far: $knownSoFar")
-      println(s"Yet to find: $yetToFind")
+      println("Yet to find:")
+      yetToFind.toList.sortBy(_.toString) foreach { location =>
+        data.find(_.name == location) foreach { instruction =>
+          println(instruction)
+        }
+      }
+      println()
     }
 
     assert(newlyFound.nonEmpty)
@@ -113,8 +173,12 @@ object Advent07 {
   def part1(data: Input): Coords2D =
     solve(data, Map.empty, data.map(_.name).toSet, Shovel)
 
-  def part2(data: Input): Coords2D =
+  def part2Old(data: Input): Coords2D =
     solve(data, Map.empty, data.map(_.name).toSet, Name.parse("X"))
+
+  def part2(data: Input): Coords2D = {
+    ???
+  }
 
   def parseFile(fileName: String): Input =
     parse(readFileText(fileName))
