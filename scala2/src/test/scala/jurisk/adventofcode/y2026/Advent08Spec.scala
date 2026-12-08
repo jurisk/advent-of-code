@@ -25,7 +25,36 @@ class Advent08Spec extends AnyFreeSpec {
     }
 
     "real" in {
-      part2(realData) shouldEqual 0
+      part2(realData) shouldEqual "cwjppcvhfcwjhqhf"
     }
+  }
+
+  "misc" - {
+    "calculatedInStep" in
+      List(0, 0, 0, 0, 0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5,
+        5).zipWithIndex.foreach { case (n, idx) =>
+        testData.calculatedInStep(idx) shouldEqual n
+      }
+
+    "comesFrom" in
+      List(
+        5  -> 0,
+        6  -> 2,
+        7  -> 1,
+        8  -> 4,
+        9  -> 3,
+        10 -> 2,
+        11 -> 6,
+        12 -> 5,
+        13 -> 4,
+        14 -> 3,
+        15 -> 8,
+        16 -> 7,
+        17 -> 6,
+        18 -> 5,
+        19 -> 4,
+      ).foreach { case (n, cf) =>
+        testData.comesFrom(n) shouldEqual cf
+      }
   }
 }
