@@ -2,8 +2,8 @@ package jurisk.adventofcode.y2026
 
 import cats.implicits.catsSyntaxOptionId
 import cats.implicits.none
-import jurisk.adventofcode.y2026.Advent07.Name.Shovel
 import com.microsoft.z3.RealExpr
+import jurisk.adventofcode.y2026.Advent07.Name.Shovel
 import jurisk.geometry.Coords2D
 import jurisk.optimization.ImplicitConversions.RichArithExprIntSort
 import jurisk.optimization.ImplicitConversions.RichExpr
@@ -47,7 +47,7 @@ object Advent07 {
   }
 
   object Instruction {
-    final case class At(name: Name, coords: Coords2D)      extends Instruction {
+    final case class At(name: Name, coords: Coords2D) extends Instruction {
       def determineIfPossible(
         forWhat: Name,
         knownLocations: Locations,
@@ -91,15 +91,15 @@ object Advent07 {
           } yield Coords2D.of(sum.x / 2, sum.y / 2)
         } else if (forWhat == a) {
           for {
-            bCoords <- knownLocations.get(b)
+            bCoords   <- knownLocations.get(b)
             midCoords <- knownLocations.get(name)
-            diff = bCoords - midCoords
+            diff       = bCoords - midCoords
           } yield midCoords - diff
         } else if (forWhat == b) {
           for {
-            aCoords <- knownLocations.get(a)
+            aCoords   <- knownLocations.get(a)
             midCoords <- knownLocations.get(name)
-            diff = aCoords - midCoords
+            diff       = aCoords - midCoords
           } yield midCoords - diff
         } else {
           none
@@ -189,7 +189,7 @@ object Advent07 {
     def yVar(name: Name): RealExpr = labeledReal(s"y_$name")
 
     data foreach {
-      case Instruction.At(name, coords)       =>
+      case Instruction.At(name, coords)          =>
         addConstraints(
           xVar(name) === realConstant(coords.x),
           yVar(name) === realConstant(coords.y),
@@ -199,7 +199,7 @@ object Advent07 {
           xVar(name) === (xVar(from) + realConstant(delta.x)),
           yVar(name) === (yVar(from) + realConstant(delta.y)),
         )
-      case Instruction.Between(name, a, b)    =>
+      case Instruction.Between(name, a, b)       =>
         addConstraints(
           (realConstant(2) * xVar(name)) === (xVar(a) + xVar(b)),
           (realConstant(2) * yVar(name)) === (yVar(a) + yVar(b)),
@@ -208,7 +208,8 @@ object Advent07 {
 
     val target = Name.parse("X")
     runExternal(s"x_$target", s"y_$target") match {
-      case Some(List(x, y)) => Coords2D.of(realResultToInt(x), realResultToInt(y))
+      case Some(List(x, y)) =>
+        Coords2D.of(realResultToInt(x), realResultToInt(y))
       case _                => "No solution found".fail
     }
   }

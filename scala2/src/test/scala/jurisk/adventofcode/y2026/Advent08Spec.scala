@@ -11,17 +11,17 @@ class Advent08Spec extends AnyFreeSpec {
 
   "part 1" - {
     "test" in {
-      part1(testData) shouldEqual 0
+      part1(testData) shouldEqual "dceacbed"
     }
 
     "real" in {
-      part1(realData) shouldEqual 0
+      part1(realData) shouldEqual "hfcwjvcpqhvwjpqh"
     }
   }
 
   "part 2" - {
     "test" in {
-      part2(testData) shouldEqual 0
+      part2(testData) shouldEqual "edebcaac"
     }
 
     "real" in {

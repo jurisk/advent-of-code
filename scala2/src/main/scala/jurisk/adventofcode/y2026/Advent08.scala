@@ -1,40 +1,55 @@
 package jurisk.adventofcode.y2026
 
-import cats.implicits._
-import jurisk.utils.CollectionOps.IterableOps
 import jurisk.utils.FileInput._
 import jurisk.utils.Parsing.StringOps
-import org.scalatest.matchers.should.Matchers._
+
+import scala.annotation.tailrec
 
 object Advent08 {
-  type Input = List[Command]
-  type N     = Long
+  final case class Input(
+    seed: String,
+    passwordStart: Long,
+    passwordLength: Int,
+  )
 
-  sealed trait Command extends Product with Serializable
-  object Command {
-    case object Noop                      extends Command
-    final case class Something(
-      values: List[N]
-    ) extends Command
-    final case class Other(value: String) extends Command
-
-    def parse(s: String): Command =
-      s match {
-        case "noop"            => Noop
-        case s"something $rem" => Something(rem.extractLongList)
-        case s if s.nonEmpty   => Other(s)
-        case _                 => s.failedToParse
-      }
-  }
+  type Result = String
 
   def parse(input: String): Input =
-    input.parseLines(Command.parse)
+    input.splitLines match {
+      case List(seed, start, length) =>
+        Input(
+          seed.removePrefixUnsafe("Seed: "),
+          start.removePrefixUnsafe("Password start: ").toInt,
+          length.removePrefixUnsafe("Password length: ").toInt,
+        )
+      case _                         => input.failedToParse
+    }
 
-  def part1(data: Input): N =
-    0
+  def solve(data: Input): Result = {
+    val minLength = data.passwordStart + data.passwordLength
 
-  def part2(data: Input): N =
-    0
+    @tailrec
+    def f(acc: String, nextStep: Int): String =
+      if (acc.length >= minLength) {
+        acc
+      } else {
+        val taken   = acc.substring(nextStep - 1, (nextStep - 1) + nextStep)
+        val updated = acc + taken.reverse
+        println(s"Step $nextStep")
+        println(acc)
+        println(updated)
+        println()
+        f(updated, nextStep + 1)
+      }
+
+    val extended = f(data.seed, 1)
+    extended.substring((data.passwordStart - 1).toInt, (minLength - 1).toInt)
+  }
+
+  def part1(data: Input): Result = solve(data)
+
+  def part2(data: Input): Result =
+    solve(data.copy(passwordStart = data.passwordStart + 100000000000000L))
 
   def parseFile(fileName: String): Input =
     parse(readFileText(fileName))
