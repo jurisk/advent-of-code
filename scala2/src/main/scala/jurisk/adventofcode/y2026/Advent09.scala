@@ -2,6 +2,8 @@ package jurisk.adventofcode.y2026
 
 import cats.implicits.catsSyntaxOptionId
 import cats.implicits.none
+import jurisk.algorithms.Backtracking
+import jurisk.algorithms.Backtracker
 import jurisk.collections.immutable.BiMap
 import jurisk.collections.immutable.BiMap.BiDirectionalArrowAssociation
 import jurisk.geometry.Coords2D
@@ -59,39 +61,21 @@ object Advent09 {
     Field2D.parseFromBiMap(input, mapping)
   }
 
+  // Does the square agree with every neighbour that is already known?
   private def isValidInPosition(
     field: Field2D[Square],
     c: Coords2D,
     square: Square,
-  ): Boolean = {
-    val definiteNeighbouringConnections = CardinalDirections.flatMap { d =>
-      field.at(c + d).flatMap { neighbourValue =>
-        if (neighbourValue == Square.DamagedTrace) {
-          none
-        } else {
-          if (neighbourValue.connections.contains(d.invert)) {
-            d.some
-          } else {
-            none
-          }
-        }
-      }
-    }.toSet
-
-    val damagedNeighbours = square.connections.filter { d =>
-      field.at(c + d).contains(Square.DamagedTrace)
-    }
-
-    if (definiteNeighbouringConnections == square.connections) {
-      true
-    } else {
-      if (definiteNeighbouringConnections.size + damagedNeighbours.size == 2) {
-        definiteNeighbouringConnections ++ damagedNeighbours == square.connections
-      } else {
-        false
+  ): Boolean =
+    CardinalDirections.forall { d =>
+      val connects = square.connections.contains(d)
+      field.at(c + d) match {
+        case Some(Square.DamagedTrace)                         => true
+        case Some(neighbour) if neighbour.connections.nonEmpty =>
+          neighbour.connections.contains(d.invert) == connects
+        case _                                                 => !connects
       }
     }
-  }
 
   def validSquares(field: Field2D[Square], c: Coords2D): List[Square] =
     Square.DeterminedTraces.filter(t => isValidInPosition(field, c, t))
@@ -146,8 +130,79 @@ object Advent09 {
     printTime(completed)
   }
 
-  def part2(data: Input): N =
-    0
+  private object LoopBacktracking {
+    final case class State(field: Input, todo: List[Coords2D])
+  }
+
+  // Fills damaged squares one by one so that all non-obstruction squares end up
+  // on a single closed loop. Invalid states are never created: each placement
+  // must agree with the neighbours and must not close a loop that is too short.
+  final private class LoopBacktracking(total: Int)
+      extends Backtracking[Input, LoopBacktracking.State] {
+    import LoopBacktracking.State
+
+    // Length of the closed loop that passes through `c`, if it is closed
+    @tailrec
+    private def loopLength(
+      field: Input,
+      start: Coords2D,
+      at: Coords2D,
+      heading: CardinalDirection2D,
+      steps: Int,
+    ): Option[Int] =
+      if (at == start) steps.some
+      else
+        field.at(at).filter(_.connections.nonEmpty) match {
+          case Some(square) =>
+            val out = (square.connections - heading.invert).head
+            loopLength(field, start, at + out, out, steps + 1)
+          case None         => none
+        }
+
+    private def closesShortLoop(
+      field: Input,
+      c: Coords2D,
+    ): Boolean = {
+      val d = field.at(c).toList.flatMap(_.connections).head
+      loopLength(field, c, c + d, d, 1).exists(_ < total)
+    }
+
+    def root(field: Input): State = {
+      val completed = completeWhatIsPossible(field)
+      State(
+        completed,
+        completed.allCoordsAndValues.collect { case (c, Square.DamagedTrace) =>
+          c
+        }.toList,
+      )
+    }
+
+    def reject(field: Input, state: State): Boolean = false
+
+    def accept(field: Input, state: State): Boolean = state.todo.isEmpty
+
+    def extensions(field: Input, state: State): Seq[State] =
+      state.todo match {
+        case c :: rest =>
+          Square.DeterminedTraces
+            .filter(isValidInPosition(state.field, c, _))
+            .map(state.field.updatedAtUnsafe(c, _))
+            .filterNot(closesShortLoop(_, c))
+            .map(State(_, rest))
+        case Nil       => Nil
+      }
+  }
+
+  def part2(data: Input): N = {
+    val total = data.entries.count { case (_, square) =>
+      square != Square.Obstruction
+    }
+
+    Backtracker
+      .solve(new LoopBacktracking(total))(data)
+      .map(state => printTime(state.field))
+      .getOrElse(0L)
+  }
 
   def parseFile(fileName: String): Input =
     parse(readFileText(fileName))
